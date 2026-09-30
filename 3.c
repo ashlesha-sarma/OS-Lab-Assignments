@@ -17,14 +17,14 @@ void handler(int signum)
     scanf("%d", &n);
 
     if (pipe(fd) == -1) {
-        perror("pipe");
+        printf("pipe error");
         return;
     }
 
     pid = fork();
 
     if (pid < 0) {
-        perror("fork");
+        printf("fork error");
         return;
     }
 

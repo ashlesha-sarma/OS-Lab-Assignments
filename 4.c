@@ -8,9 +8,9 @@ int main()
 {
     int fd;
     char buffer[100];
-    ssize_t n;
+    int n;
 
-    struct flock lock = {0};
+    struct flock lock;
 
     // Step 1: Open file
     fd = open("data.txt", O_RDWR);

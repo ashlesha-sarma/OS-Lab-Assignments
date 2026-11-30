@@ -2,68 +2,73 @@
 #include <stdlib.h>
 #include <unistd.h>
 #include <fcntl.h>
+#include <sys/types.h>
 
 int main()
 {
     int fd;
-    char buffer[1000];
-    int n;
+    char buffer[100];
+    ssize_t n;
 
-    struct flock lock;
+    struct flock lock = {0};
 
+    // Step 1: Open file
     fd = open("data.txt", O_RDWR);
 
     if (fd == -1)
     {
-        perror("open");
+        perror("Error opening file");
         exit(1);
     }
 
+    // Step 2: Initialize lock structure
     lock.l_type = F_WRLCK;
     lock.l_whence = SEEK_SET;
     lock.l_start = 0;
     lock.l_len = 0;
-    lock.l_pid = getpid();
 
-    printf("Process %d is waiting for the lock...\n", getpid());
+    // Step 3: Acquire lock
+    printf("Process %d requesting lock...\n", getpid());
 
     if (fcntl(fd, F_SETLKW, &lock) == -1)
     {
-        perror("fcntl");
+        perror("Lock failed");
         close(fd);
         exit(1);
     }
 
-    printf("Process %d got the lock.\n", getpid());
+    printf("Process %d acquired lock!\n", getpid());
 
-    lseek(fd, 0, SEEK_SET);
+    // Step 4: Read file
+    printf("Reading file...\n");
 
-    n = read(fd, buffer, sizeof(buffer) - 1);
+    while ((n = read(fd, buffer, sizeof(buffer)-1)) > 0)
+    {
+        buffer[n]='\0';
+        printf("%s\n", buffer);
+    }
 
     if (n == -1)
     {
-        perror("read");
-        exit(1);
+        perror("Read failed");
     }
+    
+    // Optional delay to demonstrate locking
+    sleep(5);
 
-    buffer[n] = '\0';
-
-    printf("File contents:\n%s\n", buffer);
-
-    printf("Process %d is holding the lock for 10 seconds...\n", getpid());
-    sleep(10);
-
+    // Step 5: Release lock
     lock.l_type = F_UNLCK;
 
     if (fcntl(fd, F_SETLK, &lock) == -1)
     {
-        perror("fcntl");
-        close(fd);
-        exit(1);
+        perror("Unlock failed");
+    }
+    else
+    {
+        printf("\nLock released by process %d\n", getpid());
     }
 
-    printf("Process %d released the lock.\n", getpid());
-
+    // Step 6: Close file
     close(fd);
 
     return 0;
